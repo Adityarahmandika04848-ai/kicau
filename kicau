@@ -1,0 +1,77 @@
+import cv2
+import mediapipe as mp
+import pygame
+
+
+pygame.mixer.init()
+
+audio_path = r"C:\Users\Adity\Downloads\KICAU_MANIA-main\KICAU_MANIA-main\kicau cut.mp3"
+video_path = r"C:\Users\Adity\Downloads\KICAU_MANIA-main\KICAU_MANIA-main\kucing kicau mania 1.mp4"
+
+mp_hands = mp.solutions.hands
+hands = mp_hands.Hands(min_detection_confidence=0.7,
+                       min_tracking_confidence=0.7)
+mp_draw = mp.solutions.drawing_utils
+
+cap = cv2.VideoCapture(1)
+vid = cv2.VideoCapture(video_path)
+
+sound_on = False
+
+
+while True:
+    success, img = cap.read()
+    if not success:
+        break
+
+    img = cv2.flip(img, 1)
+    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    results = hands.process(img_rgb)
+
+    tangan_ada = results.multi_hand_landmarks is not None
+
+    
+    blur_img = cv2.GaussianBlur(img, (21, 21), 0)
+    output = blur_img
+
+  
+    if tangan_ada:
+
+        # gambar tangan
+        for handLms in results.multi_hand_landmarks:
+            mp_draw.draw_landmarks(output, handLms,
+                                   mp_hands.HAND_CONNECTIONS)
+
+     
+        if not sound_on:
+            pygame.mixer.music.load(audio_path)
+            pygame.mixer.music.play(-1)  # loop
+            sound_on = True
+
+      
+        ret, frame_vid = vid.read()
+        if not ret:
+            vid.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            ret, frame_vid = vid.read()
+
+        if ret:
+            frame_vid = cv2.resize(frame_vid, (350, 250))
+            output[0:250, 0:350] = frame_vid
+
+    else:
+       
+        if sound_on:
+            pygame.mixer.music.stop()
+            sound_on = False
+
+  
+    cv2.imshow("Kicau Mania PRO", output)
+
+    if cv2.waitKey(1) & 0xFF == 27:
+        break
+
+
+cap.release()
+vid.release()
+cv2.destroyAllWindows()
+pygame.mixer.quit()
